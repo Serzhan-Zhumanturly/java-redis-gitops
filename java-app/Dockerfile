@@ -11,8 +11,8 @@ WORKDIR /app
 COPY target/java-redis-app-1.0.0.jar app.jar
 
 RUN groupadd --system appgroup \
-	&& useradd --system --gid appgroup appuser \
-	&& chown -R appuser:appgroup \app
+	&& useradd --system --gid appgroup appuser --no-create-home appuser \
+	&& chown -R appuser:appgroup /app
 
 USER appuser
 
