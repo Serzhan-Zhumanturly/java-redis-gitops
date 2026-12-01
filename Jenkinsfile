@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_REPO = 'DOCKERHUB_USERNAME/java-app'
+        IMAGE_REPO = 'serzhan06/java-app'
         IMAGE = "${IMAGE_REPO}:${BUILD_NUMBER}"
     }
 
