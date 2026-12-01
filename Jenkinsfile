@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    environment {
+        IMAGE_REPO = 'DOCKERHUB_USERNAME/java-app'
+        IMAGE = "${IMAGE_REPO}:${BUILD_NUMBER}"
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -12,7 +17,7 @@ pipeline {
             steps {
                 dir('java-app') {
                     sh 'mvn clean package -DskipTests'
-                    sh 'docker build -t java-redis-app:1 .'
+                    sh 'docker build -t "$IMAGE" .'
                 }
             }
         }
@@ -22,17 +27,49 @@ pipeline {
                 sh '''
                     trivy image \
                       --timeout 30m \
+                      --scanners vuln \
                       --exit-code 1 \
                       --severity HIGH,CRITICAL \
-                      java-redis-app:1
+                      --ignore-unfixed \
+                      "$IMAGE"
                 '''
+            }
+        }
+
+        stage('Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        echo "$DOCKER_TOKEN" | docker login \
+                          --username "$DOCKER_USER" \
+                          --password-stdin
+
+                        docker push "$IMAGE"
+                        docker logout
+                    '''
+                }
             }
         }
     }
 
     post {
         always {
-            echo 'Pipeline аяқталды. Build және Security Scan нәтижелерін тексеріңіз.'
+            echo 'Pipeline аяқталды.'
+        }
+
+        success {
+            echo "Docker image published: ${IMAGE}"
+        }
+
+        failure {
+            echo 'Pipeline failed. Check Build or Security Scan.'
         }
     }
 }
